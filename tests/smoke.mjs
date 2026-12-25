@@ -1,0 +1,43 @@
+import { readFileSync, existsSync } from "node:fs";
+import assert from "node:assert";
+
+const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+
+for (const f of [
+  "index.html",
+  "config.js",
+  "flake.nix",
+  "nixos/module.nix",
+  "README.md",
+  "vendor/converse.min.js",
+  "vendor/converse.min.css",
+  "vendor/emoji.json",
+  "vendor/webfonts/baumans.ttf",
+  "vendor/webfonts/muli.ttf"
+]) {
+  assert.ok(existsSync(new URL("../" + f, import.meta.url)), "missing " + f);
+}
+
+const html = read("index.html");
+assert.match(html, /converse\.initialize/);
+assert.match(html, /vendor\/converse\.min\.js/);
+assert.match(html, /auto_join_rooms/);
+assert.doesNotMatch(html, /cdn\.|unpkg|jsdelivr/, "client must not load from a CDN");
+
+const config = read("config.js");
+assert.match(config, /xmpp\.example\.org/, "placeholder domain stays until a human deploys");
+
+const flake = read("flake.nix");
+assert.match(flake, /pkgs\.prosody/);
+assert.match(flake, /nixosModules/);
+
+const module = read("nixos/module.nix");
+assert.match(module, /"muc"/);
+assert.match(module, /xmpp-websocket/);
+assert.match(module, /openRegistration/);
+
+for (const f of ["index.html", "config.js", "flake.nix", "nixos/module.nix", "README.md"]) {
+  assert.ok(!read(f).includes("\u2014"), "em dash found in " + f);
+}
+
+console.log("smoke ok");

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gadka XMPP</title>
+<link rel="stylesheet" href="vendor/converse.min.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; font-family: sans-serif; }
+  #setup-note {
+    background: #1d1d2b; color: #f5f5f5; padding: 0.6rem 1rem;
+    font-size: 0.9rem; line-height: 1.4;
+  }
+  #setup-note a { color: #ffb3d9; }
+  #setup-note code { background: #33334d; padding: 0 0.25rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="setup-note" hidden></div>
+<script src="config.js"></script>
+<script src="vendor/converse.min.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var cfg = window.GADKA_XMPP || {};
+  var domain = params.get("domain") || cfg.domain || "xmpp.example.org";
+  var mucDomain = params.get("muc") || cfg.mucDomain || ("conference." + domain);
+  var room = params.get("room") || cfg.room || "gadka";
+  var ws = params.get("ws") || cfg.websocketUrl || ("wss://" + domain + "/xmpp-websocket");
+  var roomJid = room + "@" + mucDomain;
+
+  if (domain.indexOf("example.org") !== -1) {
+    var note = document.getElementById("setup-note");
+    note.hidden = false;
+    note.innerHTML =
+      "gadka XMPP client. No live server is configured yet, this page points at " +
+      "<code>" + domain + "</code>. A human must deploy Prosody from this repo " +
+      "on a real domain with TLS first, then edit <code>config.js</code> " +
+      "or open this page with <code>?domain=your.domain</code>. " +
+      "Accounts are created by humans, never by agents. " +
+      "See the README at <a href=\"https://github.com/antlerpaw/gadka-xmpp\">github.com/antlerpaw/gadka-xmpp</a>.";
+  }
+
+  converse.initialize({
+    websocket_url: ws,
+    view_mode: "fullscreen",
+    assets_path: "./vendor",
+    i18n: "en",
+    authentication: "login",
+    auto_login: false,
+    allow_registration: false,
+    default_domain: domain,
+    locked_domain: domain,
+    auto_join_rooms: [roomJid],
+    show_controlbox_by_default: true
+  });
+})();
+</script>
+</body>
+</html>
