@@ -69,6 +69,7 @@ let
     }
 
     VirtualHost "${cfg.domain}"
+        http_external_url = "https://${cfg.domain}/"
         ssl = {
             key = "/var/lib/acme/${cfg.domain}/key.pem";
             certificate = "/var/lib/acme/${cfg.domain}/fullchain.pem";
@@ -86,6 +87,7 @@ let
         }
 
     Component "${cfg.uploadDomain}" "http_file_share"
+        http_external_url = "https://${cfg.uploadDomain}/"
         http_file_share_expires_after = 60 * 60 * 24 * 7
         ssl = {
             key = "/var/lib/acme/${cfg.uploadDomain}/key.pem";
@@ -168,6 +170,8 @@ in
       description = "gadka Prosody XMPP server";
     };
     users.groups.prosody-gadka = { };
+    # nginx must read the same ACME keys Prosody reads.
+    users.users.nginx.extraGroups = [ "prosody-gadka" ];
 
     security.acme.defaults.email = cfg.acmeEmail;
     security.acme.certs = lib.genAttrs certNames (_: {
@@ -191,6 +195,24 @@ in
             "/http-bind" = {
               proxyPass = "http://127.0.0.1:5280/http-bind";
             };
+          };
+        };
+        # ACME challenge and TLS termination for the MUC component.
+        ${cfg.mucDomain} = {
+          forceSSL = true;
+          enableACME = true;
+          locations."/".return = "404";
+        };
+        # ACME challenge, TLS termination and file share proxy.
+        ${cfg.uploadDomain} = {
+          forceSSL = true;
+          enableACME = true;
+          locations = {
+            "/file_share/" = {
+              proxyPass = "http://127.0.0.1:5280/file_share/";
+              extraConfig = "client_max_body_size 64m;";
+            };
+            "/".return = "404";
           };
         };
       } // lib.optionalAttrs (cfg.webPackage != null) {

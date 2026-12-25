@@ -46,6 +46,12 @@
               admins = [ "admin@xmpp.example.org" ];
             };
             security.acme.acceptTerms = true;
+            # Example only, replace with the real disk layout of the server.
+            fileSystems."/" = {
+              device = "/dev/disk/by-label/nixos";
+              fsType = "ext4";
+            };
+            boot.loader.grub.devices = [ "/dev/sda" ];
             system.stateVersion = "25.05";
           }
         ];
