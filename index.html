@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,32 +13,53 @@
   }
   #setup-note a { color: #ffb3d9; }
   #setup-note code { background: #33334d; padding: 0 0.25rem; border-radius: 3px; }
+  #diagnostics { box-sizing: border-box; max-width: 72rem; margin: 0 auto; padding: 1rem; color: #20202a; background: #f5f3f7; line-height: 1.5; }
+  #diagnostics h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+  #diagnostics ul { margin: 0; padding-left: 1.4rem; }
+  #diagnostics li + li { margin-top: 0.35rem; }
+  #diagnostics[data-state="ok"] { color: #153b27; background: #e9f5ed; }
+  #diagnostics[data-state="problem"] { color: #4b2c00; background: #fff3d7; }
+  @media (max-width: 36rem) { #diagnostics { padding: 0.8rem; font-size: 0.95rem; } }
 </style>
 </head>
 <body>
 <div id="setup-note" hidden></div>
+<section id="diagnostics" aria-labelledby="diagnostics-title" aria-live="polite" data-state="ok">
+  <h2 id="diagnostics-title">Diagnostyka połączenia</h2>
+  <ul id="diagnostics-list"></ul>
+</section>
 <script src="config.js"></script>
 <script src="config-parse.js"></script>
+<script src="healthcheck.js"></script>
 <script src="vendor/converse.min.js"></script>
 <script>
 (function () {
   var parsed = window.GadkaConfig.parse(new URLSearchParams(location.search), window.GADKA_XMPP || {});
   var note = document.getElementById("setup-note");
+  var diagnosticList = document.getElementById("diagnostics-list");
+  var diagnosticSection = document.getElementById("diagnostics");
+  var health = window.GadkaHealthcheck.inspect(parsed.ok ? parsed : {}, location.protocol);
+  var messages = health.problems.length ? health.problems.map(function (problem) { return problem.message; }) : ["BOSH, WebSocket i domena XMPP są skonfigurowane spójnie."];
+  diagnosticSection.setAttribute("data-state", health.problems.length ? "problem" : "ok");
+  messages.forEach(function (message) {
+    var item = document.createElement("li");
+    item.textContent = message;
+    diagnosticList.appendChild(item);
+  });
   if (!parsed.ok) {
     note.hidden = false;
-    note.textContent = "Invalid XMPP setup (" + parsed.field + "): " + parsed.error + ". Check config.js or remove the invalid URL parameter.";
+    note.textContent = "Nieprawidłowa konfiguracja XMPP (" + parsed.field + "): " + parsed.error + ". Sprawdź config.js lub usuń błędny parametr adresu.";
     return;
   }
 
   if (parsed.domain.indexOf("example.org") !== -1) {
     note.hidden = false;
     note.textContent =
-      "gadka XMPP client. No live server is configured yet, this page points at " +
+      "Klient gadka XMPP. Serwer nie jest jeszcze skonfigurowany; strona wskazuje na " +
       parsed.domain + ". A human must deploy Prosody from this repo " +
-      "on a real domain with TLS first, then edit config.js " +
-      "or open this page with ?domain=your.domain. " +
-      "Accounts are created by humans, never by agents. " +
-      "See the README at github.com/antlerpaw/gadka-xmpp.";
+      ". Najpierw wdroż Prosody pod prawdziwą domeną z TLS, a potem edytuj config.js " +
+      "lub otwórz stronę z ?domain=twoja.domena. " +
+      "Konta tworzą ludzie. Szczegóły: README w repozytorium gadka-xmpp.";
   }
 
   converse.initialize({
