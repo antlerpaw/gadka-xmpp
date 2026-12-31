@@ -6,6 +6,7 @@ const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 for (const f of [
   "index.html",
   "config.js",
+  "config-parse.js",
   "flake.nix",
   "nixos/module.nix",
   "README.md",
@@ -21,6 +22,9 @@ for (const f of [
 const html = read("index.html");
 assert.match(html, /converse\.initialize/);
 assert.match(html, /vendor\/converse\.min\.js/);
+assert.match(html, /config-parse\.js/);
+assert.match(html, /textContent/);
+assert.doesNotMatch(html, /innerHTML/);
 assert.match(html, /auto_join_rooms/);
 assert.doesNotMatch(html, /cdn\.|unpkg|jsdelivr/, "client must not load from a CDN");
 

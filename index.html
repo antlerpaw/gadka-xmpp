@@ -18,40 +18,41 @@
 <body>
 <div id="setup-note" hidden></div>
 <script src="config.js"></script>
+<script src="config-parse.js"></script>
 <script src="vendor/converse.min.js"></script>
 <script>
 (function () {
-  var params = new URLSearchParams(location.search);
-  var cfg = window.GADKA_XMPP || {};
-  var domain = params.get("domain") || cfg.domain || "xmpp.example.org";
-  var mucDomain = params.get("muc") || cfg.mucDomain || ("conference." + domain);
-  var room = params.get("room") || cfg.room || "gadka";
-  var ws = params.get("ws") || cfg.websocketUrl || ("wss://" + domain + "/xmpp-websocket");
-  var roomJid = room + "@" + mucDomain;
-
-  if (domain.indexOf("example.org") !== -1) {
-    var note = document.getElementById("setup-note");
+  var parsed = window.GadkaConfig.parse(new URLSearchParams(location.search), window.GADKA_XMPP || {});
+  var note = document.getElementById("setup-note");
+  if (!parsed.ok) {
     note.hidden = false;
-    note.innerHTML =
+    note.textContent = "Invalid XMPP setup (" + parsed.field + "): " + parsed.error + ". Check config.js or remove the invalid URL parameter.";
+    return;
+  }
+
+  if (parsed.domain.indexOf("example.org") !== -1) {
+    note.hidden = false;
+    note.textContent =
       "gadka XMPP client. No live server is configured yet, this page points at " +
-      "<code>" + domain + "</code>. A human must deploy Prosody from this repo " +
-      "on a real domain with TLS first, then edit <code>config.js</code> " +
-      "or open this page with <code>?domain=your.domain</code>. " +
+      parsed.domain + ". A human must deploy Prosody from this repo " +
+      "on a real domain with TLS first, then edit config.js " +
+      "or open this page with ?domain=your.domain. " +
       "Accounts are created by humans, never by agents. " +
-      "See the README at <a href=\"https://github.com/antlerpaw/gadka-xmpp\">github.com/antlerpaw/gadka-xmpp</a>.";
+      "See the README at github.com/antlerpaw/gadka-xmpp.";
   }
 
   converse.initialize({
-    websocket_url: ws,
+    websocket_url: parsed.websocketUrl,
+    bosh_service_url: parsed.boshUrl,
     view_mode: "fullscreen",
     assets_path: "./vendor",
     i18n: "en",
     authentication: "login",
     auto_login: false,
     allow_registration: false,
-    default_domain: domain,
-    locked_domain: domain,
-    auto_join_rooms: [roomJid],
+    default_domain: parsed.domain,
+    locked_domain: parsed.domain,
+    auto_join_rooms: [parsed.roomJid],
     show_controlbox_by_default: true
   });
 })();
