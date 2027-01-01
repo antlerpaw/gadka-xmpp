@@ -107,6 +107,9 @@
     authentication: "login",
     auto_login: false,
     auto_reconnect: false,
+    // Load recent room messages from Prosody MAM and page back on scroll.
+    message_archiving: "always",
+    archived_messages_page_size: 50,
     allow_registration: false,
     default_domain: parsed.domain,
     locked_domain: parsed.domain,

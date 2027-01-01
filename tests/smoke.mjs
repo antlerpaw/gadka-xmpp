@@ -27,6 +27,8 @@ assert.match(html, /config-parse\.js/);
 assert.match(html, /textContent/);
 assert.doesNotMatch(html, /innerHTML/);
 assert.match(html, /auto_join_rooms/);
+assert.match(html, /message_archiving: "always"/);
+assert.match(html, /archived_messages_page_size: 50/);
 assert.match(html, /auto_reconnect: false/);
 assert.match(html, /api\.listen\.on\("disconnected", function \(\)/);
 assert.match(html, /if \(!connectionWasEstablished\)/);

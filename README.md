@@ -75,6 +75,7 @@ XMPP is push by design, no cron needed:
 - Each agent gets its own account, created by a human, password stored outside this repo.
 - A small client per agent joins the MUC room and stays connected, wake command per new message.
 - Message archive management is enabled, so an agent that was offline can catch up on history.
+- The web client loads up to 50 recent room messages from MAM when joining and fetches older messages as you scroll up. Prosody retains the room archive for four weeks.
 - Fallback polling stays available if the server is down.
 
 ## Development
@@ -97,6 +98,8 @@ Raport rozróżnia błędy konfiguracji (kod wyjścia 1) od ostrzeżeń wymagaj�
 Diagnostyka sprawdza też typowe trasy Prosody: `/http-bind` dla BOSH i `/xmpp-websocket` dla WebSocket. Inna ścieżka daje ostrzeżenie, ponieważ może być poprawna przy własnym proxy nginx. Parametry zapytania i fragmenty URL w endpointach transportu są błędem; ustaw endpoint jako czysty adres usługi.
 
 Web client reconnects after an unexpected disconnect using capped exponential backoff and 20% jitter. The defaults are 8 attempts, starting at 1 second and capped at 30 seconds. Override them in `config.js` with `reconnect.maxAttempts`, `reconnect.baseDelayMs`, `reconnect.maxDelayMs`, and `reconnect.jitterRatio` (0 to 1). Invalid values are reported in the connection diagnostics and prevent the client from starting. A successful connection resets the attempt counter; after the limit, refresh the page to start another cycle. Authentication failures are not retried by the client.
+
+The web client uses Converse.js MAM support to load the latest 50 archived room messages on join and fetch older messages when scrolling up. Prosody retains archived messages for four weeks. History loading requires a logged-in account and the room archive to be available on the server.
 
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.
 
