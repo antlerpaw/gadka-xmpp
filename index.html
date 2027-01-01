@@ -39,8 +39,9 @@
   var diagnosticList = document.getElementById("diagnostics-list");
   var diagnosticSection = document.getElementById("diagnostics");
   var health = window.GadkaHealthcheck.inspect(parsed.ok ? parsed : {}, location.protocol);
-  var messages = health.problems.length ? health.problems.map(function (problem) { return problem.message; }) : ["BOSH, WebSocket i domena XMPP są skonfigurowane spójnie."];
-  diagnosticSection.setAttribute("data-state", health.problems.length ? "problem" : "ok");
+  var messages = health.problems.concat(health.warnings).map(function (item) { return (item.severity === "error" ? "BŁĄD: " : "OSTRZEŻENIE: ") + item.message; });
+  if (!messages.length) messages.push("BOSH, WebSocket i domena XMPP są skonfigurowane spójnie.");
+  diagnosticSection.setAttribute("data-state", health.problems.length ? "problem" : health.warnings.length ? "warning" : "ok");
   messages.forEach(function (message) {
     var item = document.createElement("li");
     item.textContent = message;

@@ -86,6 +86,14 @@ nix build .#web
 nix build .#prosody
 ```
 
+Sprawdź lokalny `config.js` przed wdrożeniem:
+
+```sh
+npm run check:config
+```
+
+Raport rozróżnia błędy konfiguracji (kod wyjścia 1) od ostrzeżeń wymagających uwagi (kod 0). Nieczytelny plik lub błąd składni daje kod 2. Można wskazać inny plik: `node check-config.js /ścieżka/do/config.js`.
+
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.
 
 ## Rules
