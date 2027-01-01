@@ -94,6 +94,8 @@ npm run check:config
 
 Raport rozróżnia błędy konfiguracji (kod wyjścia 1) od ostrzeżeń wymagających uwagi (kod 0). Nieczytelny plik lub błąd składni daje kod 2. Można wskazać inny plik: `node check-config.js /ścieżka/do/config.js`.
 
+Diagnostyka sprawdza też typowe trasy Prosody: `/http-bind` dla BOSH i `/xmpp-websocket` dla WebSocket. Inna ścieżka daje ostrzeżenie, ponieważ może być poprawna przy własnym proxy nginx. Parametry zapytania i fragmenty URL w endpointach transportu są błędem; ustaw endpoint jako czysty adres usługi.
+
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.
 
 ## Rules

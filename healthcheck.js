@@ -10,6 +10,12 @@
     return { severity: severity, code: code, endpoint: endpoint, message: message };
   }
 
+  function expectedPath(name) {
+    if (name === "BOSH") return "/http-bind";
+    if (name === "WebSocket") return "/xmpp-websocket";
+    return null;
+  }
+
   function inspect(config, pageProtocol) {
     config = config && typeof config === "object" ? config : {};
     pageProtocol = pageProtocol || "https:";
@@ -50,14 +56,18 @@
       if (url.port && (!/^\d+$/.test(url.port) || Number(url.port) < 1 || Number(url.port) > 65535)) {
         problems.push(issue("error", "invalid_port", endpoint.name, endpoint.name + ": port jest poza zakresem 1–65535. Popraw port w adresie config.js."));
       }
+      if (endpoint.name !== "Domena XMPP" && (url.search || url.hash)) {
+        problems.push(issue("error", "endpoint_url_suffix", endpoint.name, endpoint.name + ": endpoint transportu nie powinien zawierać parametrów zapytania ani fragmentu URL. Usuń część po „?” lub „#” z config.js."));
+      }
+      var route = expectedPath(endpoint.name);
+      if (route && url.pathname !== route) {
+        warnings.push(issue("warning", "unexpected_path", endpoint.name, endpoint.name + ": ścieżka „" + (url.pathname || "/") + "” różni się od trasy Prosody „" + route + "”. Sprawdź proxy nginx i adres w config.js."));
+      }
     });
     var domain = typeof config.domain === "string" ? config.domain.toLowerCase() : "";
     present.forEach(function (endpoint) {
       if (endpoint.name !== "Domena XMPP" && domain && endpoint.url.hostname.toLowerCase() !== domain) {
         warnings.push(issue("warning", "host_mismatch", endpoint.name, endpoint.name + ": host „" + endpoint.url.hostname + "” nie zgadza się z domeną XMPP „" + domain + "”. Ustaw ten sam host w " + endpoint.key + " albo popraw domain w config.js."));
-      }
-      if (endpoint.name !== "Domena XMPP" && endpoint.url.protocol === "https:" && endpoint.url.pathname === "/") {
-        warnings.push(issue("warning", "default_path", endpoint.name, endpoint.name + ": adres wskazuje katalog główny. Sprawdź, czy endpoint ma ścieżkę „/" + (endpoint.name === "BOSH" ? "http-bind" : "xmpp-websocket") + "” zgodną z konfiguracją serwera."));
       }
     });
     return { endpoints: endpoints.map(function (endpoint) { return { name: endpoint.name, url: endpoint.url || null }; }), problems: problems, warnings: warnings, ok: problems.length === 0 };

@@ -26,8 +26,20 @@ assert.ok(report.warnings[0].message.includes("nie zgadza się z domeną"));
 
 report = inspect({ ...base, websocketUrl: "https://chat.example.net/" }, "https:");
 assert.ok(report.problems.some((p) => p.code === "wrong_protocol"));
-assert.ok(report.warnings.some((p) => p.code === "default_path"));
+assert.ok(report.warnings.some((p) => p.code === "unexpected_path"));
 assert.equal(report.ok, false);
+
+report = inspect({ ...base, websocketUrl: "wss://chat.example.net/socket" }, "https:");
+assert.equal(report.ok, true, "custom proxy routes remain usable with an advisory");
+assert.ok(report.warnings.some((p) => p.code === "unexpected_path" && p.endpoint === "WebSocket"));
+assert.match(report.warnings.find((p) => p.code === "unexpected_path").message, /proxy nginx/);
+
+report = inspect({ ...base, boshUrl: "https://chat.example.net/http-bind?token=private" }, "https:");
+assert.equal(report.ok, false, "transport URLs with query strings must be corrected");
+assert.ok(report.problems.some((p) => p.code === "endpoint_url_suffix" && p.endpoint === "BOSH"));
+
+report = inspect({ ...base, websocketUrl: "wss://chat.example.net/xmpp-websocket#section" }, "https:");
+assert.ok(report.problems.some((p) => p.code === "endpoint_url_suffix"));
 
 report = inspect({ domain: base.domain, websocketUrl: base.websocketUrl }, "https:");
 assert.ok(report.problems.some((p) => p.code === "missing_endpoint" && p.message.includes("boshUrl")));

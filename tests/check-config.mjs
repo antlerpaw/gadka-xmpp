@@ -27,6 +27,18 @@ try {
   assert.equal(result.status, 1);
   assert.match(result.stdout, /BŁĄD \[invalid_url\]/);
 
+  const route = join(dir, "route.js");
+  writeFileSync(route, `window.GADKA_XMPP = { domain: "chat.example.net", websocketUrl: "wss://chat.example.net/socket", boshUrl: "https://chat.example.net/http-bind" };\n`);
+  result = run(route);
+  assert.equal(result.status, 0, "custom proxy route is advisory");
+  assert.match(result.stdout, /OSTRZEŻENIE \[unexpected_path\]/);
+
+  const suffix = join(dir, "suffix.js");
+  writeFileSync(suffix, `window.GADKA_XMPP = { domain: "chat.example.net", websocketUrl: "wss://chat.example.net/xmpp-websocket", boshUrl: "https://chat.example.net/http-bind?token=x" };\n`);
+  result = run(suffix);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /BŁĄD \[endpoint_url_suffix\]/);
+
   result = run(join(dir, "missing.js"));
   assert.equal(result.status, 2);
   assert.match(result.stderr, /BŁĄD \[config_read\]/);
