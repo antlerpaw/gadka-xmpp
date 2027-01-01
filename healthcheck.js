@@ -16,6 +16,38 @@
     return null;
   }
 
+  function reconnectPolicy(config) {
+    config = config && typeof config === "object" ? config : {};
+    var input = config.reconnect && typeof config.reconnect === "object" ? config.reconnect : {};
+    var policy = {
+      maxAttempts: input.maxAttempts === undefined ? 8 : input.maxAttempts,
+      baseDelayMs: input.baseDelayMs === undefined ? 1000 : input.baseDelayMs,
+      maxDelayMs: input.maxDelayMs === undefined ? 30000 : input.maxDelayMs,
+      jitterRatio: input.jitterRatio === undefined ? 0.2 : input.jitterRatio
+    };
+    var problems = [];
+    ["maxAttempts", "baseDelayMs", "maxDelayMs"].forEach(function (key) {
+      if (!Number.isInteger(policy[key]) || policy[key] < 1) problems.push(issue("error", "invalid_reconnect_policy", key, "Reconnect: „" + key + "” musi być dodatnią liczbą całkowitą."));
+    });
+    if (Number.isInteger(policy.baseDelayMs) && Number.isInteger(policy.maxDelayMs) && policy.maxDelayMs < policy.baseDelayMs) {
+      problems.push(issue("error", "invalid_reconnect_policy", "maxDelayMs", "Reconnect: „maxDelayMs” nie może być mniejsze od „baseDelayMs”."));
+    }
+    if (typeof policy.jitterRatio !== "number" || !Number.isFinite(policy.jitterRatio) || policy.jitterRatio < 0 || policy.jitterRatio > 1) {
+      problems.push(issue("error", "invalid_reconnect_policy", "jitterRatio", "Reconnect: „jitterRatio” musi być liczbą od 0 do 1."));
+    }
+    return { policy: policy, problems: problems, ok: problems.length === 0 };
+  }
+
+  function reconnectDelay(attempt, policy, random) {
+    if (!Number.isInteger(attempt) || attempt < 1) throw new RangeError("attempt musi być dodatnią liczbą całkowitą");
+    policy = reconnectPolicy({ reconnect: policy }).policy;
+    random = random || Math.random;
+    var ceiling = Math.min(policy.maxDelayMs, policy.baseDelayMs * Math.pow(2, attempt - 1));
+    var sample = random();
+    if (typeof sample !== "number" || sample < 0 || sample >= 1) throw new RangeError("random musi zwrócić wartość od 0 włącznie do 1 wyłącznie");
+    return Math.max(0, Math.min(policy.maxDelayMs, Math.round(ceiling * (1 - policy.jitterRatio + 2 * policy.jitterRatio * sample))));
+  }
+
   function inspect(config, pageProtocol) {
     config = config && typeof config === "object" ? config : {};
     pageProtocol = pageProtocol || "https:";
@@ -70,7 +102,9 @@
         warnings.push(issue("warning", "host_mismatch", endpoint.name, endpoint.name + ": host „" + endpoint.url.hostname + "” nie zgadza się z domeną XMPP „" + domain + "”. Ustaw ten sam host w " + endpoint.key + " albo popraw domain w config.js."));
       }
     });
-    return { endpoints: endpoints.map(function (endpoint) { return { name: endpoint.name, url: endpoint.url || null }; }), problems: problems, warnings: warnings, ok: problems.length === 0 };
+    var reconnect = reconnectPolicy(config);
+    problems = problems.concat(reconnect.problems);
+    return { endpoints: endpoints.map(function (endpoint) { return { name: endpoint.name, url: endpoint.url || null }; }), problems: problems, warnings: warnings, reconnect: reconnect.policy, ok: problems.length === 0 };
   }
 
   function formatReport(report) {
@@ -81,5 +115,5 @@
     return lines.join("\n");
   }
 
-  return { inspect: inspect, formatReport: formatReport };
+  return { inspect: inspect, formatReport: formatReport, reconnectPolicy: reconnectPolicy, reconnectDelay: reconnectDelay };
 });

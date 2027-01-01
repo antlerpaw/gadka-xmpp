@@ -96,6 +96,8 @@ Raport rozróżnia błędy konfiguracji (kod wyjścia 1) od ostrzeżeń wymagaj�
 
 Diagnostyka sprawdza też typowe trasy Prosody: `/http-bind` dla BOSH i `/xmpp-websocket` dla WebSocket. Inna ścieżka daje ostrzeżenie, ponieważ może być poprawna przy własnym proxy nginx. Parametry zapytania i fragmenty URL w endpointach transportu są błędem; ustaw endpoint jako czysty adres usługi.
 
+Web client reconnects after an unexpected disconnect using capped exponential backoff and 20% jitter. The defaults are 8 attempts, starting at 1 second and capped at 30 seconds. Override them in `config.js` with `reconnect.maxAttempts`, `reconnect.baseDelayMs`, `reconnect.maxDelayMs`, and `reconnect.jitterRatio` (0 to 1). Invalid values are reported in the connection diagnostics and prevent the client from starting. A successful connection resets the attempt counter; after the limit, refresh the page to start another cycle. Authentication failures are not retried by the client.
+
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.
 
 `server-config.js` udostępnia `validate(config)` do walidacji ustawień serwera przed wdrożeniem. Sprawdza domeny komponentów Prosody, JID-y administratorów przypisane do domeny XMPP, adres ACME, port klienta i wymaganie TLS. Zwraca listę błędów z nazwą pola i polską diagnozą. Moduł NixOS wymusza podstawowe reguły również podczas ewaluacji konfiguracji.

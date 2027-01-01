@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { inspect, formatReport } = require("../healthcheck.js");
+const { inspect, formatReport, reconnectPolicy, reconnectDelay } = require("../healthcheck.js");
 const base = {
   domain: "chat.example.net",
   websocketUrl: "wss://chat.example.net/xmpp-websocket",
@@ -59,6 +59,23 @@ for (const [key, value, code] of [
 
 assert.equal(inspect(null).ok, false, "non-object input is diagnosed safely");
 assert.equal(inspect(base, "http:").warnings.length, 0, "HTTP page does not warn about mixed content");
+assert.deepEqual(reconnectPolicy({}).policy, { maxAttempts: 8, baseDelayMs: 1000, maxDelayMs: 30000, jitterRatio: 0.2 });
+assert.equal(reconnectDelay(1, { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 5000, jitterRatio: 0.2 }, () => 0), 800);
+assert.equal(reconnectDelay(2, { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 5000, jitterRatio: 0.2 }, () => 0.5), 2000);
+assert.equal(reconnectDelay(3, { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 2500, jitterRatio: 0.5 }, () => 0.999), 2500, "delay is capped after applying jitter");
+assert.throws(() => reconnectDelay(0, {}), RangeError);
+assert.throws(() => reconnectDelay(1, {}, () => 1), RangeError);
+for (const reconnect of [
+  { maxAttempts: 0 },
+  { baseDelayMs: -1 },
+  { maxDelayMs: 500, baseDelayMs: 1000 },
+  { jitterRatio: 1.1 },
+  { jitterRatio: NaN }
+]) {
+  assert.equal(reconnectPolicy({ reconnect }).ok, false, `invalid reconnect policy ${JSON.stringify(reconnect)}`);
+  const bad = inspect({ ...base, reconnect }, "https:");
+  assert.ok(bad.problems.some((problem) => problem.code === "invalid_reconnect_policy"));
+}
 const formatted = formatReport(inspect({ domain: base.domain }, "https:"));
 assert.match(formatted, /^Diagnostyka konfiguracji gadka-xmpp/);
 assert.match(formatted, /BŁĄD \[missing_endpoint\]/);

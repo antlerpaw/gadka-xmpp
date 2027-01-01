@@ -7,5 +7,11 @@ window.GADKA_XMPP = {
   mucDomain: "conference.xmpp.example.org",
   room: "gadka",
   websocketUrl: "wss://xmpp.example.org/xmpp-websocket",
-  boshUrl: "https://xmpp.example.org/http-bind"
+  boshUrl: "https://xmpp.example.org/http-bind",
+  reconnect: {
+    maxAttempts: 8,
+    baseDelayMs: 1000,
+    maxDelayMs: 30000,
+    jitterRatio: 0.2
+  }
 };
