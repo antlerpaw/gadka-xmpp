@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -47,6 +47,34 @@ try {
   writeFileSync(syntax, "window.GADKA_XMPP = ;\n");
   result = run(syntax);
   assert.equal(result.status, 2);
+  assert.match(result.stderr, /BŁĄD \[config_read\]/);
+
+  for (const [name, source, expected] of [
+    ["missing-assignment.js", "window.other = {};\n", /musi być obiektem konfiguracji/],
+    ["null-config.js", "window.GADKA_XMPP = null;\n", /musi być obiektem konfiguracji/],
+    ["array-config.js", "window.GADKA_XMPP = [];\n", /musi być obiektem konfiguracji/],
+    ["primitive-config.js", "window.GADKA_XMPP = 'x';\n", /musi być obiektem konfiguracji/]
+  ]) {
+    const file = join(dir, name);
+    writeFileSync(file, source);
+    result = run(file);
+    assert.equal(result.status, 2, name);
+    assert.match(result.stderr, expected, name);
+  }
+
+  const isolated = join(dir, "isolated.js");
+  writeFileSync(isolated, "window.GADKA_XMPP = { domain: 'chat.example.net', websocketUrl: 'wss://chat.example.net/xmpp-websocket', boshUrl: 'https://chat.example.net/http-bind' };\nif (typeof process !== 'undefined') throw new Error('process leaked');\n");
+  result = run(isolated);
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+
+  const oversized = join(dir, "oversized.js");
+  writeFileSync(oversized, " ".repeat(65537));
+  result = run(oversized);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /przekracza limit 64 KiB/);
+
+  const loaded = readFileSync(isolated, "utf8");
+  assert.ok(loaded.length < 65536, "valid fixture remains under the loader limit");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

@@ -7,13 +7,16 @@ var healthcheck = require("./healthcheck.js");
 
 function loadConfig(file) {
   var source = fs.readFileSync(file, "utf8");
-  var match = source.match(/window\.GADKA_XMPP\s*=\s*(\{[\s\S]*?\})\s*;?/);
-  if (!match) throw new Error("Nie znaleziono obiektu window.GADKA_XMPP.");
+  if (source.length > 65536) throw new Error("Plik konfiguracji przekracza limit 64 KiB.");
   // config.js is a small, local JavaScript object; run it in an isolated context.
   var vm = require("node:vm");
-  var sandbox = { window: {} };
+  var sandbox = { window: Object.create(null) };
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: file });
-  return sandbox.window.GADKA_XMPP;
+  var config = sandbox.window.GADKA_XMPP;
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("window.GADKA_XMPP musi być obiektem konfiguracji.");
+  }
+  return config;
 }
 
 function main(args) {
