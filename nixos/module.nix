@@ -3,6 +3,31 @@
 let
   cfg = config.services.gadka-xmpp;
 
+  validDomain = value:
+    builtins.isString value
+    && builtins.stringLength value <= 253
+    && builtins.all (label: builtins.stringLength label > 0
+      && builtins.stringLength label <= 63
+      && builtins.match "[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?" label != null)
+      (lib.splitString "." value);
+  validJid = value:
+    builtins.isString value
+    && builtins.stringLength value <= 3071
+    && builtins.match "[^@]+@[^@]+" value != null
+    && let parts = lib.splitString "@" value;
+    in builtins.length parts == 2
+      && builtins.stringLength (builtins.elemAt parts 0) <= 1023
+      && validDomain (builtins.elemAt parts 1)
+      && builtins.elemAt parts 1 == cfg.domain;
+  validEmail = value:
+    builtins.isString value
+    && builtins.stringLength value <= 254
+    && builtins.match "[^ @]+@[^ @]+" value != null
+    && let parts = lib.splitString "@" value;
+    in builtins.length parts == 2
+      && builtins.stringLength (builtins.elemAt parts 0) <= 64
+      && validDomain (builtins.elemAt parts 1);
+
   adminsLua = lib.concatMapStringsSep ", " (a: ''"${a}"'') cfg.admins;
 
   modulesLua = lib.concatMapStringsSep "\n    "
@@ -163,6 +188,18 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      { assertion = validDomain cfg.domain; message = "services.gadka-xmpp.domain must be a DNS domain without a scheme, port, or path."; }
+      { assertion = validDomain cfg.mucDomain; message = "services.gadka-xmpp.mucDomain must be a DNS domain."; }
+      { assertion = validDomain cfg.uploadDomain; message = "services.gadka-xmpp.uploadDomain must be a DNS domain."; }
+      { assertion = validDomain cfg.webDomain; message = "services.gadka-xmpp.webDomain must be a DNS domain."; }
+      { assertion = lib.toLower cfg.mucDomain != lib.toLower cfg.domain
+          && lib.toLower cfg.uploadDomain != lib.toLower cfg.domain
+          && lib.toLower cfg.mucDomain != lib.toLower cfg.uploadDomain;
+        message = "MUC and upload component domains must be distinct from each other and the XMPP virtual host."; }
+      { assertion = validEmail cfg.acmeEmail; message = "services.gadka-xmpp.acmeEmail must be a valid email address with a DNS domain."; }
+      { assertion = lib.all validJid cfg.admins; message = "Every services.gadka-xmpp.admins entry must be a valid JID on services.gadka-xmpp.domain."; }
+    ];
     users.users.prosody-gadka = {
       isSystemUser = true;
       group = "prosody-gadka";

@@ -98,6 +98,8 @@ Diagnostyka sprawdza też typowe trasy Prosody: `/http-bind` dla BOSH i `/xmpp-w
 
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.
 
+`server-config.js` udostępnia `validate(config)` do walidacji ustawień serwera przed wdrożeniem. Sprawdza domeny komponentów Prosody, JID-y administratorów przypisane do domeny XMPP, adres ACME, port klienta i wymaganie TLS. Zwraca listę błędów z nazwą pola i polską diagnozą. Moduł NixOS wymusza podstawowe reguły również podczas ewaluacji konfiguracji.
+
 ## Rules
 
 English on GitHub. No em dashes. Hand drawn graphics only, no AI generated graphics. Secrets never in this repo.

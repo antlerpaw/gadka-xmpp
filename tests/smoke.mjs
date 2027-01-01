@@ -7,6 +7,7 @@ for (const f of [
   "index.html",
   "config.js",
   "config-parse.js",
+  "server-config.js",
   "flake.nix",
   "nixos/module.nix",
   "README.md",
