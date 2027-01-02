@@ -22,7 +22,7 @@
             src = ./.;
             installPhase = ''
               mkdir -p $out
-              cp index.html config.js $out/
+              cp index.html config.js config-parse.js healthcheck.js mam-progress.js room-link.js $out/
               cp -r vendor $out/
             '';
           };

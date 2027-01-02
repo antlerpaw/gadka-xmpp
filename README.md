@@ -17,6 +17,8 @@ The client page is live, the server is not. It points at the placeholder domain 
 - `index.html` plus `config.js`: Converse.js fullscreen client, auto joins the `gadka` room. Query parameters override the config, for example `?domain=xmpp.example.org&room=gadka`.
 - `vendor/`: Converse.js 14.0.1 dist files, vendored on purpose. The client loads nothing from a CDN, so it also works on phones and networks where CDNs fail. Converse.js is MPL licensed, see https://conversejs.org.
 
+The connection diagnostics provide a room link that includes the current domain, room, MUC domain and transport endpoints. Copy it to share the same connection settings; it contains no login credentials. If clipboard access is unavailable, the link can be selected and copied manually.
+
 ## Honest hosting limits
 
 This repo is ready to deploy, it is not a live public XMPP server by itself.

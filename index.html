@@ -14,6 +14,7 @@
   #setup-note a { color: #ffb3d9; }
   #setup-note code { background: #33334d; padding: 0 0.25rem; border-radius: 3px; }
   #diagnostics { box-sizing: border-box; max-width: 72rem; margin: 0 auto; padding: 1rem; color: #20202a; background: #f5f3f7; line-height: 1.5; }
+  #room-link { width: 100%; box-sizing: border-box; }
   #diagnostics h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
   #diagnostics ul { margin: 0; padding-left: 1.4rem; }
   #diagnostics li + li { margin-top: 0.35rem; }
@@ -30,11 +31,18 @@
   <p id="diagnostics-status"></p>
   <p id="mam-status">Historia MAM: oczekiwanie na odpowiedź serwera.</p>
   <ul id="diagnostics-list"></ul>
+  <div id="room-link-controls" hidden>
+  <p><label for="room-link">Link do tego pokoju</label></p>
+  <input id="room-link" type="text" readonly hidden>
+  <button id="copy-room-link" type="button" hidden>Kopiuj link</button>
+  <span id="room-link-status" role="status"></span>
+  </div>
 </section>
 <script src="config.js"></script>
 <script src="config-parse.js"></script>
 <script src="healthcheck.js"></script>
 <script src="mam-progress.js"></script>
+<script src="room-link.js"></script>
 <script src="vendor/converse.min.js"></script>
 <script>
 (function () {
@@ -63,6 +71,28 @@
     note.textContent = "Nieprawidłowa konfiguracja połączenia. Popraw błędy widoczne w diagnostyce przed uruchomieniem klienta.";
     return;
   }
+
+  var roomLink = document.getElementById("room-link");
+  var copyButton = document.getElementById("copy-room-link");
+  var linkStatus = document.getElementById("room-link-status");
+  roomLink.value = window.GadkaRoomLink.build(location.href, parsed);
+  document.getElementById("room-link-controls").hidden = false;
+  roomLink.hidden = false;
+  copyButton.hidden = false;
+  copyButton.addEventListener("click", function () {
+    function selectLink() {
+      roomLink.focus();
+      roomLink.select();
+      linkStatus.textContent = "Zaznaczony link można skopiować ręcznie.";
+    }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      selectLink();
+      return;
+    }
+    navigator.clipboard.writeText(roomLink.value).then(function () {
+      linkStatus.textContent = "Skopiowano link do pokoju.";
+    }, selectLink);
+  });
 
   if (parsed.domain.indexOf("example.org") !== -1) {
     note.hidden = false;
