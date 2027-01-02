@@ -101,6 +101,8 @@ Diagnostyka sprawdza też typowe trasy Prosody: `/http-bind` dla BOSH i `/xmpp-w
 
 Web client reconnects after an unexpected disconnect using capped exponential backoff and 20% jitter. The defaults are 8 attempts, starting at 1 second and capped at 30 seconds. Override them in `config.js` with `reconnect.maxAttempts`, `reconnect.baseDelayMs`, `reconnect.maxDelayMs`, and `reconnect.jitterRatio` (0 to 1). Invalid values are reported in the connection diagnostics and prevent the client from starting. A successful connection resets the attempt counter; after the limit, refresh the page to start another cycle. Authentication failures are not retried by the client.
 
+The connection diagnostics include a reconnect plan showing the configured attempt limit, jitter, maximum delay and possible delay range for each attempt. For very large limits, the table shows the first 100 attempts. The actual delay is chosen randomly within the range.
+
 The web client uses Converse.js MAM support to load the latest 50 archived room messages on join and fetch older messages when scrolling up. Prosody retains archived messages for four weeks. History loading requires a logged-in account and the room archive to be available on the server. The connection diagnostics show the number of MAM responses and received entries since the page was opened. Entries include overlaps and duplicates; these counters do not represent the number of displayed messages.
 
 Nix was not available in the agent VM when this repo was created, so flake evaluation is verified by CI or by the first human deploy. The flake uses only nixpkgs `prosody`, nginx and ACME modules.

@@ -27,15 +27,15 @@ for (const script of scripts) assert.ok(packageCopy[1].split(/\s+/).includes(scr
 
 async function exerciseClipboard(clipboard) {
   const elements = {};
-  for (const id of ["setup-note", "diagnostics-list", "diagnostics", "diagnostics-status", "mam-status", "download-diagnostics", "room-link-controls", "room-link", "copy-room-link", "room-link-status"]) {
+  for (const id of ["setup-note", "diagnostics-list", "diagnostics", "diagnostics-status", "mam-status", "download-diagnostics", "room-link-controls", "room-link", "copy-room-link", "room-link-status", "reconnect-preview", "reconnect-summary", "reconnect-rows"]) {
     elements[id] = { hidden: true, textContent: "", setAttribute() {}, appendChild() {}, addEventListener(_, fn) { this.click = fn; }, focus() { this.focused = true; }, select() { this.selected = true; } };
   }
   const listeners = {};
   const context = {
     URL, URLSearchParams, location: { href: "https://site.example.net/client/?token=secret", search: "", protocol: "https:" },
-    navigator: { clipboard }, document: { getElementById: id => elements[id], createElement: () => ({}) },
+    navigator: { clipboard }, document: { getElementById: id => elements[id], createElement: () => ({ setAttribute() {}, appendChild() {} }) },
     converse: { initialize() {}, api: { listen: { on: (event, fn) => { listeners[event] = fn; } } } },
-    window: { GadkaConfig: { parse: () => config }, GadkaHealthcheck: { inspect: () => ({ problems: [], warnings: [], ok: true, reconnect: {} }) }, GadkaRoomLink: { build }, GadkaMamProgress: { create: () => ({}) } }
+    window: { GadkaConfig: { parse: () => config }, GadkaHealthcheck: { inspect: () => ({ problems: [], warnings: [], ok: true, reconnect: { maxAttempts: 1, maxDelayMs: 1000, jitterRatio: 0.2 } }), reconnectPreview: () => [{ attempt: 1, min: 800, max: 1000 }] }, GadkaRoomLink: { build }, GadkaMamProgress: { create: () => ({}) } }
   };
   vm.runInNewContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], context);
   assert.equal(elements["room-link"].hidden, false);

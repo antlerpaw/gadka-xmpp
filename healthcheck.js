@@ -48,6 +48,18 @@
     return Math.max(0, Math.min(policy.maxDelayMs, Math.round(ceiling * (1 - policy.jitterRatio + 2 * policy.jitterRatio * sample))));
   }
 
+  function reconnectPreview(policy) {
+    var checked = reconnectPolicy({ reconnect: policy });
+    if (!checked.ok) throw new RangeError("Nieprawidłowe ustawienia ponawiania połączenia");
+    var rows = [];
+    var shown = Math.min(checked.policy.maxAttempts, 100);
+    for (var attempt = 1; attempt <= shown; attempt++) {
+      rows.push({ attempt: attempt, min: reconnectDelay(attempt, checked.policy, function () { return 0; }),
+        max: reconnectDelay(attempt, checked.policy, function () { return 1 - Number.EPSILON; }) });
+    }
+    return rows;
+  }
+
   function inspect(config, pageProtocol) {
     config = config && typeof config === "object" ? config : {};
     pageProtocol = pageProtocol || "https:";
@@ -115,5 +127,5 @@
     return lines.join("\n");
   }
 
-  return { inspect: inspect, formatReport: formatReport, reconnectPolicy: reconnectPolicy, reconnectDelay: reconnectDelay };
+  return { inspect: inspect, formatReport: formatReport, reconnectPolicy: reconnectPolicy, reconnectDelay: reconnectDelay, reconnectPreview: reconnectPreview };
 });

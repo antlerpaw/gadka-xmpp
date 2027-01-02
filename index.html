@@ -31,6 +31,15 @@
   <p id="diagnostics-status"></p>
   <p id="mam-status">Historia MAM: oczekiwanie na odpowiedź serwera.</p>
   <ul id="diagnostics-list"></ul>
+  <details id="reconnect-preview" hidden>
+    <summary>Plan ponawiania połączenia</summary>
+    <p id="reconnect-summary"></p>
+    <table>
+      <caption>Zakres opóźnień dla każdej próby</caption>
+      <thead><tr><th scope="col">Próba</th><th scope="col">Opóźnienie (ms)</th></tr></thead>
+      <tbody id="reconnect-rows"></tbody>
+    </table>
+  </details>
   <button id="download-diagnostics" type="button">Pobierz diagnostykę JSON</button>
   <div id="room-link-controls" hidden>
   <p><label for="room-link">Link do tego pokoju</label></p>
@@ -53,7 +62,7 @@
   var diagnosticList = document.getElementById("diagnostics-list");
   var diagnosticSection = document.getElementById("diagnostics");
   var diagnosticStatus = document.getElementById("diagnostics-status");
-  var health = window.GadkaHealthcheck.inspect(parsed.ok ? parsed : {}, location.protocol);
+  var health = window.GadkaHealthcheck.inspect(Object.assign({}, parsed.ok ? parsed : {}, { reconnect: (window.GADKA_XMPP || {}).reconnect }), location.protocol);
   var connectionStatus = "waiting";
   var mamProgress = window.GadkaMamProgress.create();
   var messages = health.problems.concat(health.warnings).map(function (item) { return (item.severity === "error" ? "BŁĄD: " : "OSTRZEŻENIE: ") + item.message; });
@@ -91,6 +100,25 @@
     note.textContent = "Nieprawidłowa konfiguracja połączenia. Popraw błędy widoczne w diagnostyce przed uruchomieniem klienta.";
     return;
   }
+
+  var previewRows = window.GadkaHealthcheck.reconnectPreview(health.reconnect);
+  var previewBody = document.getElementById("reconnect-rows");
+  previewRows.forEach(function (row) {
+    var tr = document.createElement("tr");
+    var attempt = document.createElement("th");
+    var delay = document.createElement("td");
+    attempt.setAttribute("scope", "row");
+    attempt.textContent = row.attempt;
+    delay.textContent = row.min + "–" + row.max;
+    tr.appendChild(attempt);
+    tr.appendChild(delay);
+    previewBody.appendChild(tr);
+  });
+  document.getElementById("reconnect-summary").textContent =
+    "Limit prób: " + health.reconnect.maxAttempts + "; maksymalne opóźnienie: " + health.reconnect.maxDelayMs +
+    " ms; jitter: " + (health.reconnect.jitterRatio * 100) + "%. Losowe opóźnienie mieści się w podanym zakresie." +
+    (health.reconnect.maxAttempts > previewRows.length ? " Pokazano pierwsze 100 prób." : "");
+  document.getElementById("reconnect-preview").hidden = false;
 
   var roomLink = document.getElementById("room-link");
   var copyButton = document.getElementById("copy-room-link");
