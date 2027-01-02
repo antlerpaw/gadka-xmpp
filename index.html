@@ -28,11 +28,13 @@
 <section id="diagnostics" aria-labelledby="diagnostics-title" aria-live="polite" data-state="ok">
   <h2 id="diagnostics-title">Diagnostyka połączenia</h2>
   <p id="diagnostics-status"></p>
+  <p id="mam-status">Historia MAM: oczekiwanie na odpowiedź serwera.</p>
   <ul id="diagnostics-list"></ul>
 </section>
 <script src="config.js"></script>
 <script src="config-parse.js"></script>
 <script src="healthcheck.js"></script>
+<script src="mam-progress.js"></script>
 <script src="vendor/converse.min.js"></script>
 <script>
 (function () {
@@ -116,6 +118,11 @@
     auto_join_rooms: [parsed.roomJid],
     show_controlbox_by_default: true
   });
+  var mamProgress = window.GadkaMamProgress.create();
+  converse.api.listen.on("MAMResult", function (result) {
+    if (mamProgress.record(result)) document.getElementById("mam-status").textContent = mamProgress.text();
+  });
+
   converse.api.listen.on("connected", function () {
     clearReconnectTimer();
     reconnectAttempt = 0;
