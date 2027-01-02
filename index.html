@@ -31,6 +31,7 @@
   <p id="diagnostics-status"></p>
   <p id="mam-status">Historia MAM: oczekiwanie na odpowiedź serwera.</p>
   <ul id="diagnostics-list"></ul>
+  <button id="download-diagnostics" type="button">Pobierz diagnostykę JSON</button>
   <div id="room-link-controls" hidden>
   <p><label for="room-link">Link do tego pokoju</label></p>
   <input id="room-link" type="text" readonly hidden>
@@ -42,6 +43,7 @@
 <script src="config-parse.js"></script>
 <script src="healthcheck.js"></script>
 <script src="mam-progress.js"></script>
+<script src="diagnostic-report.js"></script>
 <script src="room-link.js"></script>
 <script src="vendor/converse.min.js"></script>
 <script>
@@ -52,6 +54,8 @@
   var diagnosticSection = document.getElementById("diagnostics");
   var diagnosticStatus = document.getElementById("diagnostics-status");
   var health = window.GadkaHealthcheck.inspect(parsed.ok ? parsed : {}, location.protocol);
+  var connectionStatus = "waiting";
+  var mamProgress = window.GadkaMamProgress.create();
   var messages = health.problems.concat(health.warnings).map(function (item) { return (item.severity === "error" ? "BŁĄD: " : "OSTRZEŻENIE: ") + item.message; });
   if (!messages.length) messages.push("BOSH, WebSocket i domena XMPP są skonfigurowane spójnie.");
   diagnosticSection.setAttribute("data-state", health.problems.length ? "problem" : health.warnings.length ? "warning" : "ok");
@@ -60,13 +64,29 @@
     item.textContent = message;
     diagnosticList.appendChild(item);
   });
+  document.getElementById("download-diagnostics").addEventListener("click", function () {
+    var report = window.GadkaDiagnosticReport.build({
+      state: diagnosticSection.getAttribute("data-state"), status: connectionStatus,
+      mam: mamProgress.snapshot(), diagnostics: health.problems.concat(health.warnings)
+    }, new Date());
+    var url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "diagnostyka-xmpp.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+  });
   if (!parsed.ok) {
+    connectionStatus = "configuration_error";
     note.hidden = false;
     note.textContent = "Nieprawidłowa konfiguracja XMPP (" + parsed.field + "): " + parsed.error + ". Sprawdź config.js lub usuń błędny parametr adresu.";
     return;
   }
 
   if (!health.ok) {
+    connectionStatus = "configuration_error";
     note.hidden = false;
     note.textContent = "Nieprawidłowa konfiguracja połączenia. Popraw błędy widoczne w diagnostyce przed uruchomieniem klienta.";
     return;
@@ -119,10 +139,12 @@
     clearReconnectTimer();
     reconnectAttempt += 1;
     if (reconnectAttempt > reconnectPolicy.maxAttempts) {
+      connectionStatus = "exhausted";
       showConnectionStatus("Połączenie nie wróciło po " + reconnectPolicy.maxAttempts + " próbach. Odśwież stronę, aby spróbować ponownie.");
       return;
     }
     var delay = window.GadkaHealthcheck.reconnectDelay(reconnectAttempt, reconnectPolicy);
+    connectionStatus = "reconnecting";
     showConnectionStatus("Połączenie utracone. Ponowienie " + reconnectAttempt + "/" + reconnectPolicy.maxAttempts + " za " + Math.ceil(delay / 1000) + " s.");
     reconnectTimer = window.setTimeout(function () {
       reconnectTimer = null;
@@ -148,7 +170,6 @@
     auto_join_rooms: [parsed.roomJid],
     show_controlbox_by_default: true
   });
-  var mamProgress = window.GadkaMamProgress.create();
   converse.api.listen.on("MAMResult", function (result) {
     if (mamProgress.record(result)) document.getElementById("mam-status").textContent = mamProgress.text();
   });
@@ -157,16 +178,19 @@
     clearReconnectTimer();
     reconnectAttempt = 0;
     connectionWasEstablished = true;
+    connectionStatus = "connected";
     showConnectionStatus("Połączono z serwerem XMPP.");
   });
   converse.api.listen.on("reconnected", function () {
     clearReconnectTimer();
     reconnectAttempt = 0;
     connectionWasEstablished = true;
+    connectionStatus = "reconnected";
     showConnectionStatus("Połączenie z serwerem XMPP przywrócone.");
   });
   converse.api.listen.on("disconnected", function () {
     if (!connectionWasEstablished) {
+      connectionStatus = "disconnected";
       showConnectionStatus("Nie udało się połączyć. Sprawdź adres serwera i dane logowania.");
       return;
     }

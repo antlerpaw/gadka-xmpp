@@ -16,6 +16,7 @@
         entries += result.messages.length;
         return true;
       },
+      snapshot: function () { return { responses: pages, entries: entries }; },
       text: function () {
         return "Historia MAM: odpowiedzi " + pages + ", otrzymane pozycje " + entries + ". Liczba pozycji obejmuje powtórzenia.";
       }

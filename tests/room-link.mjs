@@ -27,7 +27,7 @@ for (const script of scripts) assert.ok(packageCopy[1].split(/\s+/).includes(scr
 
 async function exerciseClipboard(clipboard) {
   const elements = {};
-  for (const id of ["setup-note", "diagnostics-list", "diagnostics", "diagnostics-status", "mam-status", "room-link-controls", "room-link", "copy-room-link", "room-link-status"]) {
+  for (const id of ["setup-note", "diagnostics-list", "diagnostics", "diagnostics-status", "mam-status", "download-diagnostics", "room-link-controls", "room-link", "copy-room-link", "room-link-status"]) {
     elements[id] = { hidden: true, textContent: "", setAttribute() {}, appendChild() {}, addEventListener(_, fn) { this.click = fn; }, focus() { this.focused = true; }, select() { this.selected = true; } };
   }
   const listeners = {};
